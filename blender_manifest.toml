@@ -1,0 +1,26 @@
+schema_version = "1.0.0"
+
+id = "ai_daz"
+version = "4.5.0"
+name = "DAZ AI Tools"
+tagline = "RAI tools for DAZ characters"
+maintainer = "Thomas Larsson <thomas.larsson.01@gmail.com>"
+type = "add-on"
+website = "https://bitbucket.org/Diffeomorphic/ai_daz/wiki/Home/"
+tags = ["AI"]
+blender_version_min = "4.2.0"
+license = [
+  "SPDX:GPL-2.0-or-later",
+]
+copyright = [
+  "2025-2025 Thomas Larsson",
+]
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  ".git*",
+  "/.git/",
+  "runtime/__pycache__/",
+  "runtime/.git/"
+]
