@@ -3,17 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import bpy
-import json
-import os
 from .utils import *
-
-def loadSettings(name):
-    folder = os.path.dirname(__file__)
-    print("FF", folder)
-    path = os.path.join(folder, "data", "%s.json" % name)
-    print("PP", path)
-    with open(path) as fp:
-        return json.load(fp)
 
 #------------------------------------------------------------------------
 #    OpenPose
@@ -26,33 +16,51 @@ class DAI_OT_MakeOpenPose(DAIOperator, IsArmature):
     bl_options = {'UNDO'}
 
     def run(self, context):
-        rig = context.object
-        coll = context.collection
-        struct = loadSettings("openpose")
-        joints = struct["joints"]
-        links = struct["links"]
-        coords = {}
-        orgnames = {}
-        for idx,bname in struct["G38"]:
-            bone = rig.data.bones[bname]
-            coords[idx] = bone.head_local.copy()
-            orgnames[idx] = bname
+        make_open_pose(context, context.object, context.collection)
 
-        amt = bpy.data.armatures.new("%s_OpenPose" % rig.data.name)
-        oprig = bpy.data.objects.new("%s_OpenPose" % rig.name, amt)
-        coll.objects.link(oprig)
-        activateObject(context, oprig)
-        setMode('EDIT')
-        for head,tail,bname,color in struct["links"]:
-            eb = oprig.data.edit_bones.new(bname)
-            eb.head = coords[head]
-            eb.tail = coords[tail]
-        setMode('OBJECT')
 
-        for head,tail,bname,color in struct["links"]:
-            pb = oprig.pose.bones[bname]
-            cns = copyLocation(pb, orgnames[head], rig)
-            cns = stretchTo(pb, orgnames[tail], rig)
+def make_open_pose(context, rig, coll):
+    struct = loadSettings("openpose")
+    print("SS", struct.keys())
+    joints = struct["joints"]
+    links = struct["links"]
+
+    def find_rig_data(rig, struct):
+        for rigname,data in struct.items():
+            match = True
+            for idx,bname in data:
+                match = match and (bname in rig.data.bones.keys())
+            if match:
+                print("MATCH", rigname)
+                return rigname, data
+        return None, []
+
+    rigname,rigdata = find_rig_data(rig, struct["rigs"])
+    if not rigname:
+        raise DAIError("No matching rig found")
+
+    coords = {}
+    orgnames = {}
+    for idx,bname in rigdata:
+        bone = rig.data.bones[bname]
+        coords[idx] = bone.head_local.copy()
+        orgnames[idx] = bname
+
+    amt = bpy.data.armatures.new("%s_OpenPose" % rig.data.name)
+    oprig = bpy.data.objects.new("%s_OpenPose" % rig.name, amt)
+    coll.objects.link(oprig)
+    activateObject(context, oprig)
+    setMode('EDIT')
+    for head,tail,bname,color in struct["links"]:
+        eb = oprig.data.edit_bones.new(bname)
+        eb.head = coords[head]
+        eb.tail = coords[tail]
+    setMode('OBJECT')
+
+    for head,tail,bname,color in struct["links"]:
+        pb = oprig.pose.bones[bname]
+        cns = copyLocation(pb, orgnames[head], rig)
+        cns = stretchTo(pb, orgnames[tail], rig)
 
 
 

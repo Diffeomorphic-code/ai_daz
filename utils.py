@@ -3,9 +3,28 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import bpy
+import os
+import json
 from math import pi
 
 D = pi/180
+
+
+def load_settings(name):
+    folder = os.path.dirname(__file__)
+    print("FF", folder)
+    path = os.path.join(folder, "data", "%s.json" % name)
+    print("PP", path)
+    with open(path) as fp:
+        return json.load(fp)
+
+
+def save_settings(name, struct):
+    folder = os.path.dirname(__file__)
+    path = os.path.join(folder, "data", "%s.json" % name)
+    with open(path, 'w', encoding='utf-8') as fp:
+        json.dump(struct, fp)
+    print("%s saved" % path)
 
 #-------------------------------------------------------------
 #   Utility functions

@@ -26,7 +26,7 @@ bl_info = {
     "tracker_url": "https://bitbucket.org/Diffeomorphic/import_daz/issues?status=new&status=open",
     "category": "General"}
 
-Modules = ["utils", "panel", "openpose"]
+Modules = ["utils", "panel", "openpose", "create"]
 
 if "bpy" in locals():
     print("Reloading DAZ AI Tools v %d.%d.%d" % bl_info["version"])
@@ -51,12 +51,14 @@ classes = [
 def register():
     panel.register()
     openpose.register()
+    create.register()
     for cls in classes:
         bpy.utils.register_class(cls)
 
 def unregister():
     panel.unregister()
     openpose.unregister()
+    create.unregister()
     for cls in classes:
         bpy.utils.unregister_class(cls)
 
