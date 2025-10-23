@@ -28,10 +28,10 @@
 		[5, 6, "upperarm.L", "yellow"],
 		[6, 7, "forearm.L", "green"],
 		[1, 8, "torso.R", "green"],
-		[8, 9, "thigh.R", "cyan"],
-		[9, 10, "shin.R", "lightblue"],
-		[1, 11, "torso.L", "lightblue"],
-		[11, 12, "thigh.L", "blue"],
+		[8, 9, "thigh.R", "lightgreen"],
+		[9, 10, "shin.R", "softgreen"],
+		[1, 11, "torso.L", "cyan"],
+		[11, 12, "thigh.L", "softblue"],
 		[12, 13, "shin.L", "darkblue"],
 		[0, 14,  "eye.R", "violet"],
 		[14, 16, "ear.R", "violet"],
@@ -42,12 +42,16 @@
 		"red" : [1,0,0],
 		"lightblue" : [0,0,1],
 		"blue" : [0,0,0.67],
+		"softblue" : [0.1,0.2,0.5],
 		"darkblue" : [0, 0, 0.33],
 		"green" : [0,1,0],
+		"softgreen" : [0,0.6,0.4],
+		"lightgreen" : [0,0.8,0.4],
+		"cyan" : [0,1,1],
 		"orange" : [1,0.5,0],
 		"yellow" : [1,1,0],
 		"pink" : [1,0,0.5],
-		"violet" : [1,0,1]
+		"violet" : [0.2,0,0.6]
 	},
 	"rigs" : {
 		"G12" : [

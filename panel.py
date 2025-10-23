@@ -30,6 +30,7 @@ class DAI_PT_Main(bpy.types.Panel):
         self.layout.operator("dai.save_mesh")
         self.layout.operator("dai.load_mesh")
         self.layout.operator("dai.make_meshes")
+        self.layout.operator("dai.make_material")
 
 #-------------------------------------------------------------
 #   Initialize

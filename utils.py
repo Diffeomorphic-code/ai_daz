@@ -10,14 +10,20 @@ from math import pi
 
 D = pi/180
 
+theSettings = {}
 
 def load_settings(name):
+    struct = theSettings.get(name)
+    if struct:
+        return struct
     folder = os.path.dirname(__file__)
     print("FF", folder)
     path = os.path.join(folder, "data", "%s.json" % name)
     print("PP", path)
     with open(path) as fp:
-        return json.load(fp)
+        struct = json.load(fp)
+        theSettings[name] = struct
+        return struct
 
 
 def save_settings(name, struct):

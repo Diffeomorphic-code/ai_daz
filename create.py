@@ -108,8 +108,46 @@ def make_mesh(btype, pb, rig, coll):
     ob.parent_bone = pb.name
     ob.matrix_parent_inverse = pb.matrix.inverted()
     ob.matrix_world = Matrix()
+    return ob
+
+#------------------------------------------------------------------------
+#    Make material
+#------------------------------------------------------------------------
+
+class DAI_OT_MakeMaterial(DAIPropsOperator):
+    bl_idname = "dai.make_material"
+    bl_label = "Make Material"
+    bl_description = "Make material"
+    bl_options = {'UNDO'}
+
+    mname : StringProperty(
+        name = "Name",
+        default = "Material")
+
+    rgb : FloatVectorProperty(
+        name = "RGB",
+        default = (1,0,0))
+
+    def run(self, context):
+        mat = make_material(self.mname, self.rgb)
+        print(mat)
+        ob = context.object
+        if ob:
+            ob.data.materials.append(mat)
 
 
+def make_material(mname, rgb):
+    color = list(rgb) + [1]
+    mat = bpy.data.materials.new(mname)
+    mat.use_nodes = True
+    tree = mat.node_tree
+    tree.nodes.clear()
+    mat.diffuse_color = color
+    diffuse = tree.nodes.new(type = "ShaderNodeBsdfDiffuse")
+    diffuse.inputs["Color"].default_value = color
+    output = tree.nodes.new(type = "ShaderNodeOutputMaterial")
+    tree.links.new(diffuse.outputs["BSDF"], output.inputs["Surface"])
+    return mat
 
 #------------------------------------------------------------------------
 #    Initialize
@@ -119,6 +157,7 @@ classes = [
     DAI_OT_SaveMesh,
     DAI_OT_LoadMesh,
     DAI_OT_MakeMeshes,
+    DAI_OT_MakeMaterial,
 ]
 
 def register():

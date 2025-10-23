@@ -54,25 +54,37 @@ def make_open_pose(context, rig, coll):
     coll.objects.link(oprig)
     activate_object(context, oprig)
     set_mode('EDIT')
+    parents = {}
     for head,tail,bname,color in struct["links"]:
         eb = oprig.data.edit_bones.new(bname)
         eb.head = coords[head]
         eb.tail = coords[tail]
+        eb.parent = parents.get(head)
+        parents[tail] = eb
     set_mode('OBJECT')
 
+    from .create import make_material
+    materials = {}
+    for color,rgb in struct["colors"].items():
+        materials[color] = make_material(color, rgb)
+
     from .create import make_mesh
+    joints = {}
     for head,tail,bname,color in struct["links"]:
         pb = oprig.pose.bones[bname]
         cns = copy_location(pb, orgnames[head], rig)
         cns = stretch_to(pb, orgnames[tail], rig)
         ob = make_mesh("bone", pb, oprig, coll)
-        ob = make_mesh("joint", pb, oprig, coll)
-        if not pb.children:
-            print(pb)
-            print(pb.children)
+        ob.data.materials.append(materials[color])
+        if head not in joints.keys():
+            ob = make_mesh("joint", pb, oprig, coll)
+            joints[head] = ob
+        if len(pb.children) == 0:
             ob = make_mesh("end", pb, oprig, coll)
-            halt
+            joints[tail] = ob
 
+    for ob in joints.values():
+        ob.data.materials.append(materials["green"])
     oprig.hide_set(True)
 
 
