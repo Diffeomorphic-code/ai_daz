@@ -2,9 +2,10 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import bpy
 import os
 import json
+import bpy
+from bpy.props import *
 from math import pi
 
 D = pi/180
@@ -30,35 +31,7 @@ def save_settings(name, struct):
 #   Utility functions
 #-------------------------------------------------------------
 
-def propRef(prop):
-    return '["%s"]' % prop
-
-def isPropRef(prop):
-    return (prop[0:2] == '["' and prop[-2:] == '"]')
-
-def baseRef(prop):
-    if isPropRef(prop):
-        return prop[2:-2]
-    else:
-        return prop
-
-def isKeyed(rig, pb, path):
-    if rig.animation_data:
-        act = rig.animation_data.action
-        if act:
-            if pb:
-                path = ('pose.bones["%s"].%s' % (pb.name, path))
-            for fcu in act.fcurves:
-                if fcu.data_path == path:
-                    return True
-    return False
-
-
-def isDrvBone(string):
-    return (string[-3:] == "Drv" or string[-5:] == "(drv)")
-
-
-def activateObject(context, ob):
+def activate_object(context, ob):
     if ob is None:
         return False
     try:
@@ -74,7 +47,7 @@ def activateObject(context, ob):
         return False
 
 
-def setMode(mode):
+def set_mode(mode):
     try:
         bpy.ops.object.mode_set(mode=mode)
     except RuntimeError as err:
@@ -175,20 +148,6 @@ class ErrorOperator(DAIPopup):
 class MessageOperator(DAIPopup):
     bl_idname = "dai.message"
     bl_label = "DAI"
-
-
-def checkVisible(rig):
-    if not (rig and rig.visible_get()):
-        raise DAIError("%s is not visible in viewport" % rig.name)
-
-
-def setMode(mode, errmsg=None):
-    try:
-        bpy.ops.object.mode_set(mode=mode)
-    except RuntimeError as err:
-        if errmsg:
-            err = errmsg
-        raise DAIError(str(err))
 
 #-------------------------------------------------------------
 #   Execute

@@ -16,11 +16,14 @@ class DAI_OT_MakeOpenPose(DAIOperator, IsArmature):
     bl_options = {'UNDO'}
 
     def run(self, context):
-        make_open_pose(context, context.object, context.collection)
+        rig = context.object
+        coll = bpy.data.collections.new(name=rig.name)
+        context.collection.children.link(coll)
+        make_open_pose(context, rig, coll)
 
 
 def make_open_pose(context, rig, coll):
-    struct = loadSettings("openpose")
+    struct = load_settings("openpose")
     print("SS", struct.keys())
     joints = struct["joints"]
     links = struct["links"]
@@ -49,22 +52,32 @@ def make_open_pose(context, rig, coll):
     amt = bpy.data.armatures.new("%s_OpenPose" % rig.data.name)
     oprig = bpy.data.objects.new("%s_OpenPose" % rig.name, amt)
     coll.objects.link(oprig)
-    activateObject(context, oprig)
-    setMode('EDIT')
+    activate_object(context, oprig)
+    set_mode('EDIT')
     for head,tail,bname,color in struct["links"]:
         eb = oprig.data.edit_bones.new(bname)
         eb.head = coords[head]
         eb.tail = coords[tail]
-    setMode('OBJECT')
+    set_mode('OBJECT')
 
+    from .create import make_mesh
     for head,tail,bname,color in struct["links"]:
         pb = oprig.pose.bones[bname]
-        cns = copyLocation(pb, orgnames[head], rig)
-        cns = stretchTo(pb, orgnames[tail], rig)
+        cns = copy_location(pb, orgnames[head], rig)
+        cns = stretch_to(pb, orgnames[tail], rig)
+        ob = make_mesh("bone", pb, oprig, coll)
+        ob = make_mesh("joint", pb, oprig, coll)
+        if not pb.children:
+            print(pb)
+            print(pb.children)
+            ob = make_mesh("end", pb, oprig, coll)
+            halt
+
+    oprig.hide_set(True)
 
 
 
-def copyLocation(pb, target, rig, space='WORLD'):
+def copy_location(pb, target, rig, space='WORLD'):
     cns = pb.constraints.new('COPY_LOCATION')
     cns.name = "Copy Location %s" % target
     cns.target = rig
@@ -74,7 +87,7 @@ def copyLocation(pb, target, rig, space='WORLD'):
     return cns
 
 
-def stretchTo(pb, target, rig):
+def stretch_to(pb, target, rig):
     cns = pb.constraints.new('STRETCH_TO')
     cns.name = "StretchTo %s" % target
     cns.target = rig
