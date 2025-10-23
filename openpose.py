@@ -24,9 +24,6 @@ class DAI_OT_MakeOpenPose(DAIOperator, IsArmature):
 
 def make_open_pose(context, rig, coll):
     struct = load_settings("openpose")
-    print("SS", struct.keys())
-    joints = struct["joints"]
-    links = struct["links"]
 
     def find_rig_data(rig, struct):
         for rigname,data in struct.items():
@@ -83,8 +80,9 @@ def make_open_pose(context, rig, coll):
             ob = make_mesh("end", pb, oprig, coll)
             joints[tail] = ob
 
-    for ob in joints.values():
-        ob.data.materials.append(materials["green"])
+    for idx,color in struct["joints"]:
+        ob = joints[idx]
+        ob.data.materials.append(materials[color])
     oprig.hide_set(True)
 
 
@@ -117,7 +115,6 @@ classes = [
 
 def register():
     for cls in classes:
-        print("REG", cls)
         bpy.utils.register_class(cls)
 
 def unregister():

@@ -42,18 +42,22 @@ class DAI_OT_LoadMesh(DAIPropsOperator):
                  ("ball", "ball", "ball")],
         name = "Type")
 
+    scale : FloatVectorProperty(
+        name = "Scale",
+        default = (1,1,1))
+
     def run(self, context):
         coll = context.collection
-        ob = load_mesh(self.mtype, self.mtype, Matrix(), Vector((0,0,0)), 0.3)
+        ob = load_mesh(self.mtype, self.mtype, Matrix(), Vector((0,0,0)), self.scale)
         coll.objects.link(ob)
 
 
-def load_mesh(mtype, name, mat=None, head=None, scale=1.0):
+def load_mesh(mtype, name, mat=None, head=None, scale=None):
     struct = load_settings(mtype)
     verts = struct["verts"]
     faces = struct["faces"]
     if mat:
-        diag = Matrix.Diagonal((scale, scale, scale))
+        diag = Matrix.Diagonal(scale)
         mat = diag @ mat.to_3x3()
         verts = [mat@Vector(co) + head for co in verts]
     me = bpy.data.meshes.new(name)
@@ -89,17 +93,18 @@ def make_mesh(btype, pb, rig, coll):
     if btype == "bone":
         matrix = pb.bone.matrix_local
         center = pb.bone.head_local
-        scale = pb.bone.length
+        s = pb.bone.length
+        scale = (s,s,s)
         mtype = "bone"
     elif btype == "joint":
         matrix = Matrix()
         center = pb.bone.head_local
-        scale = 0.02
+        scale = (0.02, 0.02, 0.02)
         mtype = "ball"
     elif btype == "end":
         matrix = Matrix()
         center = pb.bone.tail_local
-        scale = 0.02
+        scale = (0.02, 0.02, 0.02)
         mtype = "ball"
     ob = load_mesh(mtype, "%s:%s" % (pb.name, btype), matrix, center, scale)
     coll.objects.link(ob)
@@ -143,11 +148,28 @@ def make_material(mname, rgb):
     tree = mat.node_tree
     tree.nodes.clear()
     mat.diffuse_color = color
-    diffuse = tree.nodes.new(type = "ShaderNodeBsdfDiffuse")
-    diffuse.inputs["Color"].default_value = color
+    emit = tree.nodes.new(type = "ShaderNodeEmission")
+    emit.inputs["Color"].default_value = color
+    emit.inputs["Strength"].default_value = 0.5
     output = tree.nodes.new(type = "ShaderNodeOutputMaterial")
-    tree.links.new(diffuse.outputs["BSDF"], output.inputs["Surface"])
+    tree.links.new(emit.outputs[0], output.inputs["Surface"])
     return mat
+
+#------------------------------------------------------------------------
+#    Setup Render
+#------------------------------------------------------------------------
+
+class DAI_OT_SetupRender(DAIOperator):
+    bl_idname = "dai.setup_render"
+    bl_label = "Setup Render"
+    bl_description = "Setup render"
+    bl_options = {'UNDO'}
+
+    def run(self, context):
+        scn = context.scene
+        scn.world.color = (0,0,0)
+
+
 
 #------------------------------------------------------------------------
 #    Initialize
@@ -158,6 +180,7 @@ classes = [
     DAI_OT_LoadMesh,
     DAI_OT_MakeMeshes,
     DAI_OT_MakeMaterial,
+    DAI_OT_SetupRender,
 ]
 
 def register():

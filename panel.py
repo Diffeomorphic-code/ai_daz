@@ -26,6 +26,7 @@ class DAI_PT_Main(bpy.types.Panel):
         scn = context.scene
 
         self.layout.operator("dai.make_open_pose")
+        self.layout.operator("dai.setup_render")
         self.layout.separator()
         self.layout.operator("dai.save_mesh")
         self.layout.operator("dai.load_mesh")
