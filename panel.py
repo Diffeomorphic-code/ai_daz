@@ -15,23 +15,25 @@ class DAI_PT_Main(bpy.types.Panel):
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "DAI"
+
+    def draw(self, context):
+        self.layout.operator("dai.make_open_pose")
+        self.layout.operator("dai.setup_render")
+
+
+class DAI_PT_Debug(bpy.types.Panel):
+    bl_label = "Debug"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "DAI"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
-        return
-
-
-    def draw(self, context):
-        rig = context.object
-        scn = context.scene
-
-        self.layout.operator("dai.make_open_pose")
-        self.layout.operator("dai.setup_render")
-        self.layout.separator()
         self.layout.operator("dai.save_mesh")
         self.layout.operator("dai.load_mesh")
         self.layout.operator("dai.make_meshes")
         self.layout.operator("dai.make_material")
+        self.layout.operator("dai.save_mask")
 
 #-------------------------------------------------------------
 #   Initialize
@@ -39,6 +41,7 @@ class DAI_PT_Main(bpy.types.Panel):
 
 classes = [
     DAI_PT_Main,
+    DAI_PT_Debug,
 ]
 
 

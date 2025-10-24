@@ -1,0 +1,23 @@
+{
+	"name" : "Genesis 1,2",
+	"joints" : [
+		[0, "head"],
+		[1, "neck"],
+		[2, "rShldr"],
+		[3, "rForeArm"],
+		[4, "rHand"],
+		[5, "lShldr"],
+		[6, "lForeArm"],
+		[7, "lHand"],
+		[8, "rThigh"],
+		[9, "rShin"],
+		[10, "rFoot"],
+		[11, "lThigh"],
+		[12, "lShin"],
+		[13, "lFoot"],
+		[14, "rEye"],
+		[15, "lEye"],
+		[16, "rEar"],
+		[17, "lEar"]
+	]
+}

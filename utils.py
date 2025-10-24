@@ -12,6 +12,17 @@ D = pi/180
 
 theSettings = {}
 
+def get_settings_files(type):
+    folder = os.path.dirname(__file__)
+    path = os.path.join(folder, "data", type)
+    files = []
+    for file in os.listdir(path):
+        fname,ext = os.path.splitext(file)
+        if ext == ".json":
+            files.append("%s/%s" % (type, fname))
+    return files
+
+
 def load_settings(name):
     struct = theSettings.get(name)
     if struct:

@@ -1,0 +1,23 @@
+{
+	"name" : "Genesis 3,8",
+	"joints" : [
+		[0, "head"],
+		[1, "neckLower"],
+		[2, "rShldrBend"],
+		[3, "rForearmBend"],
+		[4, "rHand"],
+		[5, "lShldrBend"],
+		[6, "lForearmBend"],
+		[7, "lHand"],
+		[8, "rThighBend"],
+		[9, "rShin"],
+		[10, "rFoot"],
+		[11, "lThighBend"],
+		[12, "lShin"],
+		[13, "lFoot"],
+		[14, "rEye"],
+		[15, "lEye"],
+		[16, "rEar"],
+		[17, "lEar"]
+	]
+}

@@ -23,22 +23,22 @@ class DAI_OT_MakeOpenPose(DAIOperator, IsArmature):
 
 
 def make_open_pose(context, rig, coll):
-    struct = load_settings("openpose")
-
-    def find_rig_data(rig, struct):
-        for rigname,data in struct.items():
+    def find_rig_data(rig):
+        for file in get_settings_files("rigs"):
+            struct = load_settings(file)
             match = True
-            for idx,bname in data:
+            for idx,bname in struct["joints"]:
                 match = match and (bname in rig.data.bones.keys())
             if match:
-                print("MATCH", rigname)
-                return rigname, data
+                print("MATCH", file)
+                return struct["name"], struct["joints"]
         return None, []
 
-    rigname,rigdata = find_rig_data(rig, struct["rigs"])
+    rigname,rigdata = find_rig_data(rig)
     if not rigname:
         raise DAIError("No matching rig found")
 
+    struct = load_settings("openpose")
     coords = {}
     orgnames = {}
     for idx,bname in rigdata:
@@ -84,7 +84,6 @@ def make_open_pose(context, rig, coll):
         ob = joints[idx]
         ob.data.materials.append(materials[color])
     oprig.hide_set(True)
-
 
 
 def copy_location(pb, target, rig, space='WORLD'):

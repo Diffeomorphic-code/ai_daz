@@ -42,24 +42,31 @@ class DAI_OT_LoadMesh(DAIPropsOperator):
                  ("ball", "ball", "ball")],
         name = "Type")
 
-    scale : FloatVectorProperty(
+    prescale : FloatProperty(
+        name = "Prescale",
+        default = 0.5)
+
+    scale : FloatProperty(
         name = "Scale",
-        default = (1,1,1))
+        default = 1.0)
 
     def run(self, context):
         coll = context.collection
-        ob = load_mesh(self.mtype, self.mtype, Matrix(), Vector((0,0,0)), self.scale)
+        ob = load_mesh(self.mtype, self.mtype, Matrix(), Vector((0,0,0)), self.prescale, self.scale)
         coll.objects.link(ob)
 
 
-def load_mesh(mtype, name, mat=None, head=None, scale=None):
+def load_mesh(mtype, name, mat=None, head=None, prescale=None, scale=None):
     struct = load_settings(mtype)
     verts = struct["verts"]
     faces = struct["faces"]
+    if prescale:
+        diag = Matrix.Diagonal((prescale, 1, prescale))
+        verts = [diag @ Vector(co) for co in verts]
     if mat:
-        diag = Matrix.Diagonal(scale)
+        diag = Matrix.Diagonal((scale, scale, scale))
         mat = diag @ mat.to_3x3()
-        verts = [mat@Vector(co) + head for co in verts]
+        verts = [mat@co + head for co in verts]
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     for f in me.polygons:
@@ -71,7 +78,7 @@ def load_mesh(mtype, name, mat=None, head=None, scale=None):
 #    Make bone mesh
 #------------------------------------------------------------------------
 
-class DAI_OT_MakeMeshes(DAIPropsOperator):
+class DAI_OT_MakeMeshes(DAIPropsOperator, IsArmature):
     bl_idname = "dai.make_meshes"
     bl_label = "Make Meshes"
     bl_description = "Make meshes for bones"
@@ -93,20 +100,22 @@ def make_mesh(btype, pb, rig, coll):
     if btype == "bone":
         matrix = pb.bone.matrix_local
         center = pb.bone.head_local
-        s = pb.bone.length
-        scale = (s,s,s)
+        scale = pb.bone.length
+        prescale = 0.3/scale
         mtype = "bone"
     elif btype == "joint":
         matrix = Matrix()
         center = pb.bone.head_local
-        scale = (0.02, 0.02, 0.02)
+        prescale = 1
+        scale = 0.02
         mtype = "ball"
     elif btype == "end":
         matrix = Matrix()
         center = pb.bone.tail_local
-        scale = (0.02, 0.02, 0.02)
+        prescale = 1
+        scale = 0.02
         mtype = "ball"
-    ob = load_mesh(mtype, "%s:%s" % (pb.name, btype), matrix, center, scale)
+    ob = load_mesh(mtype, "%s:%s" % (pb.name, btype), matrix, center, prescale, scale)
     coll.objects.link(ob)
     ob.parent = rig
     ob.parent_type = 'BONE'
@@ -119,7 +128,7 @@ def make_mesh(btype, pb, rig, coll):
 #    Make material
 #------------------------------------------------------------------------
 
-class DAI_OT_MakeMaterial(DAIPropsOperator):
+class DAI_OT_MakeMaterial(DAIPropsOperator, IsMesh):
     bl_idname = "dai.make_material"
     bl_label = "Make Material"
     bl_description = "Make material"
@@ -155,21 +164,29 @@ def make_material(mname, rgb):
     tree.links.new(emit.outputs[0], output.inputs["Surface"])
     return mat
 
+
 #------------------------------------------------------------------------
-#    Setup Render
+#    Make material
 #------------------------------------------------------------------------
 
-class DAI_OT_SetupRender(DAIOperator):
-    bl_idname = "dai.setup_render"
-    bl_label = "Setup Render"
-    bl_description = "Setup render"
+class DAI_OT_SaveMask(DAIOperator, IsMesh):
+    bl_idname = "dai.save_mask"
+    bl_label = "Save Mask"
     bl_options = {'UNDO'}
 
     def run(self, context):
-        scn = context.scene
-        scn.world.color = (0,0,0)
+        ob = context.object
 
-
+        struct = {}
+        struct["name"] = ob.data.name
+        struct["fingerprint"] = [len(ob.data.vertices), len(ob.data.edges), len(ob.data.polygons)]
+        for vgname in ["Left Hand", "Right Hand"]:
+            index = ob.vertex_groups[vgname].index
+            vnums = [v.index for v in ob.data.vertices for g in v.groups if g.group == index]
+            print(vgname, len(vnums))
+            struct[vgname] = vnums
+        path = "meshes/%s" % ob.data.name.replace(" ", "_").lower()
+        save_settings(path, struct)
 
 #------------------------------------------------------------------------
 #    Initialize
@@ -180,7 +197,7 @@ classes = [
     DAI_OT_LoadMesh,
     DAI_OT_MakeMeshes,
     DAI_OT_MakeMaterial,
-    DAI_OT_SetupRender,
+    DAI_OT_SaveMask,
 ]
 
 def register():
