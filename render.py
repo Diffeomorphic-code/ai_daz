@@ -19,6 +19,13 @@ class DAI_OT_SetupRender(DAIPropsOperator):
                  ('DEPTH', "Depth", "Depth")],
         name = "Type")
 
+    size : EnumProperty(
+        items = [('512x512', "512x512", "512x512"),
+                 ('1024x1024', "1024x1024", "1024x1024"),
+                 ('1280x768', "1280x768", "1280x768"),
+                 ('768x1280', "768x1280", "768x1280")],
+        name = "Size")
+
     def run(self, context):
         scn = context.scene
         vly = context.view_layer
@@ -31,6 +38,9 @@ class DAI_OT_SetupRender(DAIPropsOperator):
             scn.cycles.samples = 1
             vly.use_pass_combined = False
             add_depth_nodes(scn)
+        x,y = self.size.split("x")
+        scn.render.resolution_x = int(x)
+        scn.render.resolution_y = int(y)
 
 
 def add_depth_nodes(scn):

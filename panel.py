@@ -33,7 +33,8 @@ class DAI_PT_Debug(bpy.types.Panel):
         self.layout.operator("dai.load_mesh")
         self.layout.operator("dai.make_meshes")
         self.layout.operator("dai.make_material")
-        self.layout.operator("dai.save_mask")
+        self.layout.operator("dai.save_masks")
+        self.layout.operator("dai.make_masks")
 
 #-------------------------------------------------------------
 #   Initialize

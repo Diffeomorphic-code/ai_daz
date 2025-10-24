@@ -101,7 +101,7 @@ def make_mesh(btype, pb, rig, coll):
         matrix = pb.bone.matrix_local
         center = pb.bone.head_local
         scale = pb.bone.length
-        prescale = 0.3/scale
+        prescale = 0.5/scale**0.5
         mtype = "bone"
     elif btype == "joint":
         matrix = Matrix()
@@ -166,12 +166,12 @@ def make_material(mname, rgb):
 
 
 #------------------------------------------------------------------------
-#    Make material
+#    Save masks
 #------------------------------------------------------------------------
 
-class DAI_OT_SaveMask(DAIOperator, IsMesh):
-    bl_idname = "dai.save_mask"
-    bl_label = "Save Mask"
+class DAI_OT_SaveMasks(DAIOperator, IsMesh):
+    bl_idname = "dai.save_masks"
+    bl_label = "Save Masks"
     bl_options = {'UNDO'}
 
     def run(self, context):
@@ -180,13 +180,62 @@ class DAI_OT_SaveMask(DAIOperator, IsMesh):
         struct = {}
         struct["name"] = ob.data.name
         struct["fingerprint"] = [len(ob.data.vertices), len(ob.data.edges), len(ob.data.polygons)]
+        groups = struct["groups"] = {}
         for vgname in ["Left Hand", "Right Hand"]:
             index = ob.vertex_groups[vgname].index
             vnums = [v.index for v in ob.data.vertices for g in v.groups if g.group == index]
             print(vgname, len(vnums))
-            struct[vgname] = vnums
+            groups[vgname] = vnums
         path = "meshes/%s" % ob.data.name.replace(" ", "_").lower()
         save_settings(path, struct)
+
+#------------------------------------------------------------------------
+#    Create masks
+#------------------------------------------------------------------------
+
+class DAI_OT_MakeMasks(DAIOperator, IsMesh):
+    bl_idname = "dai.make_masks"
+    bl_label = "Make Masks"
+    bl_options = {'UNDO'}
+
+    def run(self, context):
+        make_masks(context.object)
+
+
+def make_masks(ob):
+    def find_mesh_data(ob):
+        for file in get_settings_files("meshes"):
+            struct = load_settings(file)
+            finger = struct["fingerprint"]
+            if (finger[0] == len(ob.data.vertices) and
+                finger[1] == len(ob.data.edges) and
+                finger[2] == len(ob.data.polygons)):
+                return struct
+
+    struct = find_mesh_data(ob)
+    if struct is None:
+        raise DAIError("Unknown mesh type")
+    print("Found mesh", struct["name"])
+
+    def add_mask(gname, vnums):
+        vgrp = ob.vertex_groups.new(name=gname)
+        for vn in vnums:
+            vgrp.add([vn], 1.0, 'REPLACE')
+        mod = ob.modifiers.new(gname, 'MASK')
+        mod.vertex_group = gname
+        return mod
+
+    vnumsall = []
+    for gname, vnums in struct["groups"].items():
+        mod = add_mask(gname, vnums)
+        mod.show_viewport = mod.show_render = False
+        vnumsall += vnums
+    nverts = len(ob.data.vertices)
+    vnums = [vn for vn in range(nverts) if vn not in vnumsall]
+    mod = add_mask("Body", vnums)
+    mod.invert_vertex_group = True
+
+
 
 #------------------------------------------------------------------------
 #    Initialize
@@ -197,7 +246,8 @@ classes = [
     DAI_OT_LoadMesh,
     DAI_OT_MakeMeshes,
     DAI_OT_MakeMaterial,
-    DAI_OT_SaveMask,
+    DAI_OT_SaveMasks,
+    DAI_OT_MakeMasks,
 ]
 
 def register():
