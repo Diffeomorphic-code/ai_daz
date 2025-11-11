@@ -26,9 +26,9 @@ bl_info = {
     "tracker_url": "https://bitbucket.org/Diffeomorphic/import_daz/issues?status=new&status=open",
     "category": "General"}
 
-Modules = ["utils", "panel", "openpose", "create", "render"]
+Modules = ["utils", "panel", "openpose", "create", "lineart", "render"]
 
-Register = ["panel", "openpose", "create", "render"]
+Register = ["panel", "openpose", "create", "lineart", "render"]
 
 if "bpy" in locals():
     print("Reloading DAZ AI Tools v %d.%d.%d" % bl_info["version"])

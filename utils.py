@@ -10,6 +10,8 @@ from math import pi
 
 D = pi/180
 
+BLENDER4 = (bpy.app.version < (5,0,0))
+
 theSettings = {}
 
 def get_settings_files(type):
