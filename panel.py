@@ -19,7 +19,10 @@ class DAI_PT_Main(bpy.types.Panel):
     def draw(self, context):
         self.layout.operator("dai.make_open_pose")
         self.layout.operator("dai.make_lineart_material")
-        self.layout.operator("dai.setup_render")
+        self.layout.separator()
+        self.layout.operator("dai.setup_openpose")
+        self.layout.operator("dai.setup_depthmap")
+        self.layout.operator("dai.setup_lineart")
 
 
 class DAI_PT_Debug(bpy.types.Panel):

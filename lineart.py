@@ -22,26 +22,46 @@ class DAI_OT_MakeLineartMaterial(DAIPropsOperator):
         default = (0.1, 0.1, 0.5, 1)
     )
 
+    line_color : FloatVectorProperty(
+        name = "Line Color",
+        subtype = "COLOR",
+        size = 4,
+        min = 0.0,
+        max = 1.0,
+        default = (0, 0, 0, 1)
+    )
+
+    use_same_color : BoolProperty(
+        name = "Same Color",
+        description = "Use viewport color for lines",
+        default = True)
+
     def draw(self, context):
         self.layout.prop(self, "color")
+        self.layout.prop(self, "use_same_color")
+        if not self.use_same_color:
+            self.layout.prop(self, "line_color")
 
     def run(self, context):
         vly = context.view_layer
+        if self.use_same_color:
+            self.line_color = self.color
         for ob in vly.objects:
             if ob.type == 'MESH' and ob.select_get():
-                assign_lineart_material(ob, self.color)
+                self.assign_lineart_material(ob)
 
 
-def assign_lineart_material(ob, color):
-    ob.data.materials.clear()
-    mat = bpy.data.materials.new("%s Lines" % ob.name)
-    mat.diffuse_color = color
-    mat.use_nodes = True
-    if mat and mat.node_tree:
-        for node in mat.node_tree.nodes:
-            if node.type == 'BSDF_PRINCIPLED':
-                node.inputs["Base Color"].default_value = color
-    ob.data.materials.append(mat)
+    def assign_lineart_material(self, ob):
+        ob.data.materials.clear()
+        mat = bpy.data.materials.new("%s Lines" % ob.name)
+        mat.diffuse_color = self.color
+        mat.line_color = self.line_color
+        mat.use_nodes = True
+        if mat and mat.node_tree:
+            for node in mat.node_tree.nodes:
+                if node.type == 'BSDF_PRINCIPLED':
+                    node.inputs["Base Color"].default_value = self.color
+        ob.data.materials.append(mat)
 
 #------------------------------------------------------------------------
 #    Initialize
