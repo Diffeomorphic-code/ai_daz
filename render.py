@@ -5,27 +5,54 @@
 from .utils import *
 
 #------------------------------------------------------------------------
-#    Setup Render
+#    Setup OpenPose
 #------------------------------------------------------------------------
 
-class SetupRender(DAIPropsOperator):
-    size : EnumProperty(
-        items = [('512x512', "512x512", "512x512"),
-                 ('1024x1024', "1024x1024", "1024x1024"),
-                 ('1280x768', "1280x768", "1280x768"),
-                 ('768x1280', "768x1280", "768x1280")],
-        name = "Size")
+Resolutions = {
+    "SDXL" : [
+        (704, 1408), (704, 1344), (768, 1344), (768, 1280),
+        (832, 1216), (832, 1152),  (896, 1152), (896, 1088),
+        (896, 1088), (960, 1088), (960, 1024), (1024, 1024),
+        (1024, 960), (1088, 960), (1088, 896), (1152, 896),
+        (1152, 832), (1216, 832), (1280, 768), (1344, 768),
+        (1344, 704), (1408, 704), (1472, 704), (1536, 640),
+        (1600, 640), (1664, 576), (1728, 576)
+    ]
+}
 
-    def draw(self, context):
-        self.layout.prop(self, "size")
+def getResolutions(scn, context):
+    enums = []
+    for x,y in Resolutions["SDXL"]:
+        enum = "%dx%d" % (x,y)
+        enums.append((enum, enum, enum))
+    return enums
 
+
+class DAI_OT_SetupResolution(DAIPropsOperator):
+    bl_idname = "dai.setup_resolution"
+    bl_label = "Setup Resolution"
+    bl_options = {'UNDO'}
+
+    resolution : EnumProperty(
+        items = getResolutions,
+        name = "Resolution")
+
+    def run(self, context):
+        scn = context.scene
+        self.set_resolution(scn)
 
     def set_resolution(self, scn):
-        x,y = self.size.split("x")
+        x,y = self.resolution.split("x")
+        print("XY", x, y)
         scn.render.resolution_x = int(x)
         scn.render.resolution_y = int(y)
 
 
+#------------------------------------------------------------------------
+#    Setup Render
+#------------------------------------------------------------------------
+
+class SetupRender(DAIPropsOperator):
     def get_compositing_node_group(self, scn, gname):
         if BLENDER4:
             scn.use_nodes = True
@@ -48,6 +75,50 @@ class SetupRender(DAIPropsOperator):
                             if node.type == 'BSDF_PRINCIPLED':
                                 node.inputs["Alpha"].default_value = value
 
+
+    def set_world_color(self, scn, color):
+        world = scn.world
+        world.color = color
+        if world.use_nodes:
+            for node in world.node_tree.nodes:
+                if node.type == 'BACKGROUND':
+                    node.inputs["Color"].default_value[0:3] = color
+
+#------------------------------------------------------------------------
+#    Setup Standard
+#------------------------------------------------------------------------
+
+class DAI_OT_SetupStandard(SetupRender):
+    bl_idname = "dai.setup_standard"
+    bl_label = "Setup Standard Render"
+    bl_options = {'UNDO'}
+
+    def run(self, context):
+        scn = context.scene
+        vly = context.view_layer
+        self.add_standard(scn, vly)
+        self.add_standard_nodes(scn)
+
+    def add_standard(self, scn, vly):
+        scn.cycles.samples = 16
+        scn.render.use_freestyle = False
+        vly.use_pass_combined = True
+        scn.use_nodes = False
+        self.set_world_color(scn, (0.5, 0.5, 0.5))
+        self.set_objects_alpha(vly, 1.0)
+
+    def add_standard_nodes(self, scn):
+        tree = self.get_compositing_node_group(scn, "Standard")
+        rlayers = tree.nodes.new(type="CompositorNodeRLayers")
+        rlayers.location = (0, 0)
+
+        if BLENDER4:
+            composite = tree.nodes.new(type="CompositorNodeComposite")
+        else:
+            composite = tree.nodes.new(type="NodeGroupOutput")
+        composite.location = (300, 0)
+        tree.links.new(rlayers.outputs["Image"], composite.inputs["Image"])
+
 #------------------------------------------------------------------------
 #    Setup OpenPose
 #------------------------------------------------------------------------
@@ -60,13 +131,12 @@ class DAI_OT_SetupOpenPose(SetupRender):
     def run(self, context):
         scn = context.scene
         add_open_pose(scn)
-        self.set_resolution(scn)
 
     def add_open_pose(scn):
         scn.cycles.samples = 64
         vly.use_pass_combined = True
         scn.use_nodes = False
-        scn.world.color = (0,0,0)
+        self.set_world_color(scn, (0,0,0))
 
 #------------------------------------------------------------------------
 #    Setup Depth Map
@@ -82,7 +152,6 @@ class DAI_OT_SetupDepthMap(SetupRender):
         vly = context.view_layer
         self.setup_depthmap(scn, vly)
         self.add_depth_nodes(scn)
-        self.set_resolution(scn)
 
 
     def setup_depthmap(self, scn, vly):
@@ -142,7 +211,6 @@ class DAI_OT_SetupLineart(SetupRender):
     def draw(self, context):
         self.layout.prop(self, "use_invert")
         self.layout.prop(self, "use_colors")
-        SetupRender.draw(self, context)
 
 
     def run(self, context):
@@ -150,17 +218,15 @@ class DAI_OT_SetupLineart(SetupRender):
         vly = context.view_layer
         self.set_freestyle(scn, vly)
         self.add_line_nodes(scn)
-        self.set_resolution(scn)
 
 
     def set_freestyle(self, scn, vly):
         scn.cycles.samples = 1
         scn.render.use_freestyle = True
         self.set_objects_alpha(vly, 0.0)
-        scn.world.color = ((0,0,0) if self.use_invert else (1,1,1))
+        wcolor = ((0,0,0) if self.use_invert else (1,1,1))
+        self.set_world_color(scn, wcolor)
         vly.use_pass_combined = True
-        if not self.use_colors:
-            return
 
         lineset = vly.freestyle_settings.linesets.active
         print(lineset)
@@ -168,7 +234,8 @@ class DAI_OT_SetupLineart(SetupRender):
         linestyle.color = (0,0,0)
         for mod in list(linestyle.color_modifiers):
             linestyle.color_modifiers.remove(mod)
-        mod = linestyle.color_modifiers.new("Material", 'MATERIAL')
+        if self.use_colors:
+            mod = linestyle.color_modifiers.new("Material", 'MATERIAL')
         print(mod)
 
 
@@ -215,6 +282,8 @@ class DAI_OT_SetupLineart(SetupRender):
 #------------------------------------------------------------------------
 
 classes = [
+    DAI_OT_SetupResolution,
+    DAI_OT_SetupStandard,
     DAI_OT_SetupOpenPose,
     DAI_OT_SetupDepthMap,
     DAI_OT_SetupLineart,
