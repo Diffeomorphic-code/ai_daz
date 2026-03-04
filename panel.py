@@ -25,6 +25,7 @@ class DAI_PT_Main(bpy.types.Panel):
         self.layout.operator("dai.setup_standard")
         self.layout.operator("dai.setup_openpose")
         self.layout.operator("dai.setup_depthmap")
+        self.layout.operator("dai.setup_mask")
         self.layout.operator("dai.setup_lineart")
 
 

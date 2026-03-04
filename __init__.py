@@ -32,7 +32,10 @@ Register = ["panel", "openpose", "create", "lineart", "render"]
 
 if "bpy" in locals():
     print("Reloading DAZ AI Tools v %d.%d.%d" % bl_info["version"])
-    import imp
+    if bpy.app.version < (5,0,0):
+        import imp
+    else:
+        import importlib as imp
     for modname in Modules:
         exec("imp.reload(%s)" % modname)
 else:

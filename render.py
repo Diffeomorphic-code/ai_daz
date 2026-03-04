@@ -104,7 +104,7 @@ class DAI_OT_SetupStandard(SetupRender):
         scn.render.use_freestyle = False
         vly.use_pass_combined = True
         scn.use_nodes = False
-        self.set_world_color(scn, (0.5, 0.5, 0.5))
+        self.set_world_color(scn, (0.1, 0.1, 0.1))
         self.set_objects_alpha(vly, 1.0)
 
     def add_standard_nodes(self, scn):
@@ -142,11 +142,7 @@ class DAI_OT_SetupOpenPose(SetupRender):
 #    Setup Depth Map
 #------------------------------------------------------------------------
 
-class DAI_OT_SetupDepthMap(SetupRender):
-    bl_idname = "dai.setup_depthmap"
-    bl_label = "Setup Depth Map"
-    bl_options = {'UNDO'}
-
+class MaskDepth(SetupRender):
     def run(self, context):
         scn = context.scene
         vly = context.view_layer
@@ -177,9 +173,10 @@ class DAI_OT_SetupDepthMap(SetupRender):
         rgb =  tree.nodes.new(type="CompositorNodeCurveRGB")
         rgb.location = (500, 0)
         cu = rgb.mapping.curves[3]
-        cu.points[0].location = (1, 0)
-        cu.points[-1].location = (0, 1)
-        cu.points.new(0.5, 0.25)
+        cu.points[0].location = self.points[0]
+        cu.points[-1].location = self.points[-1]
+        for x,y in self.points[1:-1]:
+            cu.points.new(x, y)
         tree.links.new(norm.outputs["Value"], rgb.inputs["Image"])
 
         if BLENDER4:
@@ -188,6 +185,23 @@ class DAI_OT_SetupDepthMap(SetupRender):
             composite = tree.nodes.new(type="NodeGroupOutput")
         composite.location = (800, 0)
         tree.links.new(rgb.outputs["Image"], composite.inputs["Image"])
+
+
+
+class DAI_OT_SetupDepthMap(MaskDepth):
+    bl_idname = "dai.setup_depthmap"
+    bl_label = "Setup Depth Map"
+    bl_options = {'UNDO'}
+
+    points = [ (0, 1), (0.5, 0.25), (1, 0) ]
+
+
+class DAI_OT_SetupMask(MaskDepth):
+    bl_idname = "dai.setup_mask"
+    bl_label = "Setup Mask"
+    bl_options = {'UNDO'}
+
+    points = [ (0, 1), (0.9, 1), (1, 0) ]
 
 #------------------------------------------------------------------------
 #    Setup Line Art
@@ -286,6 +300,7 @@ classes = [
     DAI_OT_SetupStandard,
     DAI_OT_SetupOpenPose,
     DAI_OT_SetupDepthMap,
+    DAI_OT_SetupMask,
     DAI_OT_SetupLineart,
 ]
 
